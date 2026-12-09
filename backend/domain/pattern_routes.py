@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 from core.access import allow
 from core.db import transaction
 from domain import heads, samples
-from domain.contracts import SampleInput
+from domain.contracts import BatchSamples, SampleInput
 
 router = APIRouter(tags=["Head patterns and screening"])
 
@@ -30,3 +30,10 @@ def pattern(key: int, _user=Depends(allow())):
 def sample(key: int, body: SampleInput, user=Depends(allow("operator"))):
     with transaction() as conn:
         return samples.queue(conn, key, body, user["id"])
+
+
+@router.post("/head-patterns/{key}/samples/batch", status_code=202)
+def sample_batch(key: int, body: BatchSamples, user=Depends(allow("operator"))):
+    with transaction() as conn:
+        heads.get(conn, key)
+        return samples.queue_batch(conn, key, body, user["id"])
